@@ -5,6 +5,8 @@ import type {
   DashboardData,
   SettlementSummary,
   Turf,
+  TurfAvailability,
+  WaitlistEntry,
 } from "@/types";
 export const ownerService = {
   dashboard: () =>
@@ -84,5 +86,50 @@ export const ownerService = {
   registerNotification: (token: string, platform: "android" | "ios") =>
     api
       .post("/notifications/register-token", { token, platform })
+      .then(responseData),
+  availability: (turfId: string, date: string) =>
+    api
+      .get<ApiEnvelope<TurfAvailability>>(`/booking/availability/${turfId}?date=${date}`)
+      .then(responseData),
+  waitlist: (turfId: string, date?: string) =>
+    api
+      .get<ApiEnvelope<WaitlistEntry[]>>(
+        `/booking/owner/waitlist/${turfId}${date ? `?date=${date}` : ""}`
+      )
+      .then(responseData),
+  bookingsFiltered: (params: { date?: string; status?: string; time?: string }) => {
+    const queryParts: string[] = [];
+    if (params.date) queryParts.push(`date=${encodeURIComponent(params.date)}`);
+    if (params.status) queryParts.push(`status=${encodeURIComponent(params.status)}`);
+    if (params.time) queryParts.push(`time=${encodeURIComponent(params.time)}`);
+    const queryStr = queryParts.length ? `?${queryParts.join("&")}` : "";
+    return api
+      .get<ApiEnvelope<Booking[]>>(`/booking/owner/bookings-filtered${queryStr}`)
+      .then(responseData);
+  },
+  createWalkIn: (payload: {
+    turfId: string;
+    bookingDate: string;
+    startTime: string;
+    endTime: string;
+    durationMins?: number;
+    paymentType?: string;
+    notes?: string;
+  }) =>
+    api
+      .post<ApiEnvelope<unknown>>("/booking/pay-at-turf", {
+        durationMins: 60,
+        paymentType: "FULL_CASH",
+        ...payload,
+      })
+      .then(responseData),
+  createMaintenanceBlock: (payload: {
+    turfId: string;
+    startDate: string;
+    endDate: string;
+    reason?: string;
+  }) =>
+    api
+      .post<ApiEnvelope<unknown>>("/owner-settings/maintenance", payload)
       .then(responseData),
 };

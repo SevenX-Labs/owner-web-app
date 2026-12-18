@@ -86,3 +86,78 @@ export interface NotificationItem {
   isRead?: boolean;
   bookingId?: string;
 }
+
+export interface SlotPricing {
+  startTime: string;
+  endTime: string;
+  basePrice: number;
+  finalPrice: number;
+  surgeMultiplier: number;
+  badge?: string;
+  isWaitlistAvailable?: boolean;
+  waitlistCount?: number;
+}
+
+export interface WaitlistEntry {
+  id: string;
+  turfId: string;
+  bookingDate: string;
+  startTime: string;
+  endTime: string;
+  status: "WAITING" | "NOTIFIED" | "CLAIMED" | "EXPIRED" | string;
+  createdAt?: string;
+  notifiedAt?: string | null;
+  expiresAt?: string | null;
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  position?: number;
+}
+
+export interface TurfAvailability {
+  openTime?: string;
+  closeTime?: string;
+  bookedSlots?: Array<{
+    startTime: string;
+    endTime: string;
+    isExpired?: boolean;
+  }>;
+  minBookableTime?: string | null;
+  clusterOccupancyPercent?: number;
+  slotPricing?: SlotPricing[];
+  underMaintenance?: boolean;
+  maintenanceReason?: string;
+  pricing?: {
+    dayPrice: number;
+    nightPrice: number;
+    nightStartsAt: string;
+    isWeekend: boolean;
+  };
+}
+
+export interface TimelineSlot {
+  id: string;
+  startTime: string;
+  endTime: string;
+  formattedTime: string;
+  status: "available" | "booked" | "pending" | "blocked";
+  price: number;
+  basePrice?: number;
+  surgeMultiplier?: number;
+  surgeBadge?: string | null;
+  waitlistCount?: number;
+  isWaitlistAvailable?: boolean;
+  isNight?: boolean;
+  bookingId?: string;
+  bookingDisplayId?: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  sport?: string;
+  amount?: number;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  bookingStatus?: string;
+  notes?: string;
+  blockReason?: string;
+}
