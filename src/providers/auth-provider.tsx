@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
-import { session } from "@/lib/session";
+import { session, UNAUTHORIZED_EVENT } from "@/lib/session";
 import { ownerService } from "@/services/owner.service";
 import type { Owner } from "@/types";
 
@@ -18,34 +18,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+
+    const token = session.getToken();
     const cached = session.getUser();
+
+    if (!token) {
+      session.clear();
+      setReady(true);
+      return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    }
+
     if (cached) {
       setUser(cached);
     }
     setReady(true);
 
-    if (session.getToken()) {
-      ownerService
-        .profile()
-        .then((res) => {
-          const profile = res.data || res;
-          if (profile && profile.name) {
-            const updatedUser = {
-              ...cached,
-              name: profile.name,
-              email: profile.email,
-              contactNumber: profile.contactNumber,
-              ownerProfile: profile,
-            };
-            setUser(updatedUser);
-            const token = session.getToken();
-            if (token) {
-              session.set(token, updatedUser);
-            }
+    ownerService
+      .profile()
+      .then((res) => {
+        const profile = res.data || res;
+        if (profile && profile.name) {
+          const updatedUser = {
+            ...cached,
+            name: profile.name,
+            email: profile.email,
+            contactNumber: profile.contactNumber,
+            ownerProfile: profile,
+          };
+          setUser(updatedUser);
+          const currentToken = session.getToken();
+          if (currentToken) {
+            session.set(currentToken, updatedUser);
           }
-        })
-        .catch(() => {});
-    }
+        }
+      })
+      .catch((err) => {
+        if (err?.response?.status === 401) {
+          session.clear();
+          setUser(null);
+        }
+      });
+
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, []);
 
   const setSession = (token: string, next: Owner) => {
