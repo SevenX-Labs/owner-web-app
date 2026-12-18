@@ -4,8 +4,10 @@ import type {
   Booking,
   DashboardData,
   SettlementSummary,
+  SurgeSummaryData,
   Turf,
   TurfAvailability,
+  TurfSurgeConfig,
   WaitlistEntry,
 } from "@/types";
 export const ownerService = {
@@ -131,5 +133,25 @@ export const ownerService = {
   }) =>
     api
       .post<ApiEnvelope<unknown>>("/owner-settings/maintenance", payload)
+      .then(responseData),
+  surgeSummary: (turfId?: string) =>
+    api
+      .get<ApiEnvelope<SurgeSummaryData>>(
+        `/owner-analytics/surge-summary${turfId ? `?turfId=${encodeURIComponent(turfId)}` : ""}`,
+      )
+      .then(responseData),
+  surgeSettings: () =>
+    api
+      .get<ApiEnvelope<TurfSurgeConfig[]>>("/owner-settings/surge")
+      .then(responseData),
+  updateSurgeSettings: (
+    turfId: string,
+    payload: Partial<TurfSurgeConfig> & { applyToAllTurfs?: boolean },
+  ) =>
+    api
+      .patch<ApiEnvelope<TurfSurgeConfig>>(
+        `/owner-settings/turf/${turfId}/surge`,
+        payload,
+      )
       .then(responseData),
 };

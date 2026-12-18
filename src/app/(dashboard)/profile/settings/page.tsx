@@ -5,7 +5,12 @@ import { toast } from "sonner";
 import { Moon, Sun, ChevronLeft, ShieldAlert, UserCog, Landmark } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  DEFAULT_SURGE_CONFIG,
+  SurgeControlsEditor,
+} from "@/components/forms/surge-controls";
 import { ownerService } from "@/services/owner.service";
+import type { TurfSurgeConfig } from "@/types";
 import Link from "next/link";
 
 export default function SettingsPage() {
@@ -13,20 +18,65 @@ export default function SettingsPage() {
   const [manualApproval, setManualApproval] = useState(false);
   const [darkTheme, setDarkTheme] = useState(true);
   const [turfs, setTurfs] = useState<any[]>([]);
+  const [surgeConfigs, setSurgeConfigs] = useState<Record<string, TurfSurgeConfig>>({});
+  const [selectedTurfId, setSelectedTurfId] = useState<string>("");
+  const [applySurgeToAll, setApplySurgeToAll] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     // Check current theme
     setDarkTheme(document.documentElement.classList.contains("dark"));
 
-    // Check turfs for approval type
-    ownerService.turfs().then((r) => {
-      const list = (r.data || r || []) as any[];
-      setTurfs(list);
-      const isManual = list.some((t) => t.bookingApprovalType === "MANUAL");
-      setManualApproval(isManual);
-    }).catch(() => {});
+    // Check turfs & surge settings
+    Promise.all([
+      ownerService.turfs(),
+      ownerService.surgeSettings().catch(() => ({ data: [] })),
+    ])
+      .then(([r, sRes]) => {
+        const list = (r.data || r || []) as any[];
+        setTurfs(list);
+        const isManual = list.some((t) => t.bookingApprovalType === "MANUAL");
+        setManualApproval(isManual);
+        if (list.length > 0) {
+          setSelectedTurfId((prev) => prev || list[0].id);
+        }
+
+        const nextMap: Record<string, TurfSurgeConfig> = {};
+        for (const t of list) {
+          nextMap[t.id] = {
+            turfId: t.id,
+            turfName: t.name,
+            ...DEFAULT_SURGE_CONFIG,
+          };
+        }
+        const surgeList = ((sRes as any)?.data || sRes || []) as TurfSurgeConfig[];
+        for (const cfg of surgeList) {
+          nextMap[cfg.turfId] = { ...DEFAULT_SURGE_CONFIG, ...cfg };
+        }
+        setSurgeConfigs(nextMap);
+      })
+      .catch(() => {});
   }, []);
+
+  const activeSurge: TurfSurgeConfig =
+    (selectedTurfId && surgeConfigs[selectedTurfId]) || {
+      turfId: selectedTurfId,
+      ...DEFAULT_SURGE_CONFIG,
+    };
+
+  const updateActiveSurge = (patch: Partial<TurfSurgeConfig>) => {
+    if (!selectedTurfId) return;
+    setSurgeConfigs((prev) => ({
+      ...prev,
+      [selectedTurfId]: {
+        ...(prev[selectedTurfId] || {
+          turfId: selectedTurfId,
+          ...DEFAULT_SURGE_CONFIG,
+        }),
+        ...patch,
+      },
+    }));
+  };
 
   const setTheme = (isDark: boolean) => {
     if (isDark) {
@@ -55,8 +105,25 @@ export default function SettingsPage() {
           )
         );
       }
+
+      if (selectedTurfId) {
+        const { turfId: _tid, turfName: _tname, ...payload } = activeSurge;
+        await ownerService.updateSurgeSettings(selectedTurfId, {
+          ...payload,
+          applyToAllTurfs: applySurgeToAll,
+        });
+        if (applySurgeToAll) {
+          setSurgeConfigs((prev) => {
+            const next = { ...prev };
+            for (const t of turfs) {
+              next[t.id] = { ...activeSurge, turfId: t.id, turfName: t.name };
+            }
+            return next;
+          });
+        }
+      }
       
-      toast.success("Settings saved successfully!");
+      toast.success("Settings and surge controls saved successfully!");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to update settings");
     } finally {
@@ -176,6 +243,29 @@ export default function SettingsPage() {
             </div>
           </div>
         </Card>
+
+        {turfs.length > 0 && (
+          <Card id="surge-controls" className="p-5 space-y-4">
+            <div>
+              <p className="text-xs font-bold tracking-widest text-lime-500 dark:text-lime-300 uppercase">
+                Peak Pricing
+              </p>
+              <h2 className="mt-1 text-xl font-bold">Automatic Extra Price</h2>
+              <p className="text-sm text-zinc-500 mt-0.5">
+                Earn more automatically on busy days and evenings. You choose when and how much.
+              </p>
+            </div>
+            <SurgeControlsEditor
+              config={activeSurge}
+              onChange={updateActiveSurge}
+              turfs={turfs}
+              selectedTurfId={selectedTurfId}
+              onSelectTurf={setSelectedTurfId}
+              applyToAll={applySurgeToAll}
+              onToggleApplyToAll={() => setApplySurgeToAll((v) => !v)}
+            />
+          </Card>
+        )}
 
         <Button onClick={saveChanges} disabled={saving} className="w-full sm:w-auto font-bold px-8 py-6 sm:py-4 shadow-lg shadow-lime-400/20">
           {saving ? "Saving changes..." : "Save changes"}

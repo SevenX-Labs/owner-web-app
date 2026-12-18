@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { ownerService } from "@/services/owner.service";
 import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { SurgeEarningsCard } from "@/components/dashboard/surge-earnings-card";
 import { currency, timeLabel } from "@/utils/format";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 
@@ -309,6 +310,8 @@ export default function Analytics() {
           detail="Customers who missed slots"
         />
       </div>
+
+      <SurgeEarningsCard />
     </div>
   );
 }

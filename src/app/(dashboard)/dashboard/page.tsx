@@ -13,6 +13,7 @@ import { ownerService } from "@/services/owner.service";
 import type { Booking, DashboardData } from "@/types";
 import { currency } from "@/utils/format";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { SurgeEarningsCard } from "@/components/dashboard/surge-earnings-card";
 import { BookingTable } from "@/components/booking/booking-table";
 import { Card } from "@/components/ui/card";
 import { ErrorState, Skeleton } from "@/components/ui/states";
@@ -188,6 +189,9 @@ export default function DashboardPage() {
           detail="Requires your attention"
         />
       </div>
+
+      <SurgeEarningsCard compact />
+
       {/* Interactive Revenue Trend Chart */}
       <Card className="p-6 border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900/20 w-full">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

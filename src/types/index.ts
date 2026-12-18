@@ -161,3 +161,58 @@ export interface TimelineSlot {
   notes?: string;
   blockReason?: string;
 }
+
+export interface TurfSurgeConfig {
+  turfId: string;
+  turfName?: string;
+  surgeEnabled: boolean;
+  maxMultiplier: number;
+  calendarSurgeEnabled: boolean;
+  primeEveningsEnabled: boolean;
+  fridayPrimeEnabled: boolean;
+  weekendSurgeEnabled: boolean;
+  specialEventsEnabled: boolean;
+  occupancySurgeEnabled: boolean;
+  cancellationSurgeEnabled: boolean;
+  surgeRequireApproval: boolean;
+}
+
+export interface SurgeBreakdownItem {
+  key: string;
+  dayLabel: string;
+  timeLabel: string;
+  bookingsCount: number;
+  extraEarned: number;
+  avgMultiplier: number;
+}
+
+export interface SurgeWarningItem {
+  turfId: string;
+  turfName: string;
+  dayLabel: string;
+  timeLabel: string;
+  startTime: string;
+  currentMultiplier: number;
+  suggestedCap: number;
+  message: string;
+}
+
+export interface SurgeSummaryData {
+  monthLabel: string;
+  monthExtraEarned: number;
+  totalExtraEarned: number;
+  surgeBookingsCount: number;
+  totalSurgeBookingsCount: number;
+  avgMultiplier: number;
+  realityCheck: {
+    surgeBookedPercent: number;
+    normalBookedPercent: number;
+    bookedSurgeSlots: number;
+    totalSurgeSlots: number;
+    bookedNormalSlots: number;
+    totalNormalSlots: number;
+  };
+  breakdownBySlot: SurgeBreakdownItem[];
+  warning: SurgeWarningItem | null;
+  turfConfigs: TurfSurgeConfig[];
+}

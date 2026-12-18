@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { ownerService } from "@/services/owner.service";
 import type { Turf } from "@/types";
 import { TurfForm } from "@/components/forms/turf-form";
+import { StandaloneTurfSurgeControls } from "@/components/forms/surge-controls";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/states";
 export default function EditTurf() {
@@ -29,6 +30,9 @@ export default function EditTurf() {
       </div>
       <Card className="p-5">
         <TurfForm turf={turf} />
+      </Card>
+      <Card className="p-5">
+        <StandaloneTurfSurgeControls turfId={turf.id} turfName={turf.name} />
       </Card>
     </div>
   );
